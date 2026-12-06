@@ -717,10 +717,29 @@ class Document:
 
 
 class Parser:
+    # Recursion here is proportional to nesting, so a generated or hostile
+    # .tf with a few hundred nested brackets exhausted the Python stack and
+    # raised RecursionError straight through the CLI. A depth ceiling turns
+    # that into an ordinary HclError the loader already knows how to report:
+    # the file is then shown as unparsed instead of crashing the audit.
+    MAX_DEPTH = 80
+
     def __init__(self, src: str):
         self.src = src
         self.toks = tokenize(src)
         self.pos = 0
+        self.depth = 0
+
+    def _enter(self, line: int = 0) -> None:
+        self.depth += 1
+        if self.depth > self.MAX_DEPTH:
+            raise HclError(
+                f"nesting deeper than {self.MAX_DEPTH} levels; refusing to parse",
+                line,
+            )
+
+    def _leave(self) -> None:
+        self.depth -= 1
 
     # -- token helpers -----------------------------------------------------
     def peek(self, k: int = 0) -> Tok:
@@ -805,6 +824,13 @@ class Parser:
 
     # -- expressions -------------------------------------------------------
     def parse_expr(self, prec: int = 0) -> Expr:
+        self._enter(self.peek().line)
+        try:
+            return self._parse_expr_inner(prec)
+        finally:
+            self._leave()
+
+    def _parse_expr_inner(self, prec: int = 0) -> Expr:
         left = self.parse_unary()
         while True:
             t = self.peek()

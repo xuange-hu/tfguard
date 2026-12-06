@@ -138,6 +138,11 @@ def load_file(path: str, base: str = "") -> LoadedFile:
         doc = parse(text)
     except HclError as exc:
         return LoadedFile(path, text, None, sup, reasons, f"{exc.message} (line {exc.line})")
+    except RecursionError:
+        # Belt and braces: the parser has its own depth ceiling, but any
+        # recursive path that slips past it must still not kill the scan.
+        return LoadedFile(path, text, None, sup, reasons,
+                          "nested too deeply to parse")
     doc.path = _display_path(path, base)
     return LoadedFile(path, text, doc, sup, reasons)
 
