@@ -209,6 +209,48 @@ def test_tfg023_still_fires_when_every_flow_log_is_bound_to_something_else(rules
     )
 
 
+def test_tfg023_unbound_in_subdir_does_not_silence_root_vpc(scan):
+    # P0 cross-resource silence: one ambiguous flow log in a child module used
+    # to hide a genuinely bare VPC in the root module. N=2 uncovered, M=1
+    # unbound, so at least one VPC is provably uncovered.
+    report = scan(
+        {
+            "main.tf": 'resource "aws_vpc" "root" {\n  cidr_block = "10.0.0.0/16"\n}\n',
+            "modules/flow-log/main.tf": (
+                'resource "aws_vpc" "child" {\n  cidr_block = "10.1.0.0/16"\n}\n'
+                'resource "aws_flow_log" "this" {\n  vpc_id = var.vpc_id\n}\n'
+            ),
+        }
+    )
+    assert "TFG023" in {f.rule_id for f in report.findings if not f.suppressed}
+    assert any("withheld as ambiguous" in n for n in report.notes)
+
+
+def test_tfg023_every_uncovered_vpc_reported_when_no_unbound(scan):
+    report = scan(
+        {
+            "main.tf": 'resource "aws_vpc" "a" {}\nresource "aws_vpc" "b" {}\n',
+        }
+    )
+    assert sum(1 for f in report.findings if f.rule_id == "TFG023") == 2
+    assert report.notes == []
+
+
+def test_tfg023_provable_count_is_net_of_unbound(scan):
+    # N=3 uncovered, M=1 unbound -> 2 provably bare, 1 withheld.
+    report = scan(
+        {
+            "main.tf": (
+                'resource "aws_vpc" "a" {}\n'
+                'resource "aws_vpc" "b" {}\n'
+                'resource "aws_vpc" "c" {}\n'
+                'resource "aws_flow_log" "f" {\n  vpc_id = var.vpc_id\n}\n'
+            ),
+        }
+    )
+    assert sum(1 for f in report.findings if f.rule_id == "TFG023") == 2
+
+
 # ---------------------------------------------------------------- identity
 
 

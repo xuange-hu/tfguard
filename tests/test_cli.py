@@ -65,6 +65,41 @@ def test_fail_on_critical_passes_when_only_medium_is_present(capsys, tmp_path):
     assert code == 0
 
 
+def test_default_gate_fails_high_without_flag(capsys, tmp_path):
+    """A bare `tfguard scan .` must work as a CI gate out of the box."""
+    path = os.path.join(str(tmp_path), "ws")
+    os.makedirs(path)
+    with open(os.path.join(path, "main.tf"), "w", encoding="utf-8") as fh:
+        fh.write(
+            'resource "aws_security_group" "web" {\n'
+            "  ingress {\n"
+            "    from_port   = 22\n"
+            "    to_port     = 22\n"
+            '    cidr_blocks = ["0.0.0.0/0"]\n'
+            "  }\n"
+            "}\n"
+        )
+    assert _run(capsys, ["scan", path])[0] == 1
+    assert _run(capsys, ["scan", path, "--fail-on", "none"])[0] == 0
+
+
+def test_notes_visible_in_json_and_sarif(capsys, tmp_path):
+    """A withheld judgement must not be invisible in a machine format."""
+    path = os.path.join(str(tmp_path), "ws")
+    os.makedirs(path)
+    with open(os.path.join(path, "main.tf"), "w", encoding="utf-8") as fh:
+        fh.write(
+            'resource "aws_vpc" "a" {}\n'
+            'resource "aws_flow_log" "f" {\n  vpc_id = var.vpc_id\n}\n'
+        )
+    code, out = _run(capsys, ["scan", path, "--format", "json", "--fail-on", "none"])
+    assert code == 0
+    assert any("TFG023" in n for n in json.loads(out)["notes"])
+    code, out = _run(capsys, ["scan", path, "--format", "sarif", "--fail-on", "none"])
+    assert code == 0
+    assert any("TFG023" in n for n in json.loads(out)["runs"][0]["properties"]["tfguard.notes"])
+
+
 def test_fail_on_none_never_fails(capsys, tmp_path):
     """`none` is the report-only gate: an open 0.0.0.0/0 ingress exits 1 at
     high, and 0 when the operator asked not to gate on it."""

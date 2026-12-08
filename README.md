@@ -6,7 +6,7 @@
 from scratch, credential tracing and cross-block relationships — with zero
 dependencies.**
 
-[![tests](https://img.shields.io/badge/tests-267%20passing-2ea44f)](https://github.com/xuange-hu/tfguard/actions)
+[![tests](https://img.shields.io/badge/tests-272%20passing-2ea44f)](https://github.com/xuange-hu/tfguard/actions)
 [![python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776ab)](https://pypi.org/project/tfguard/)
 [![dependencies](https://img.shields.io/badge/dependencies-0-2ea44f)](pyproject.toml)
 [![license](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
@@ -191,8 +191,19 @@ tfguard scan .
 
 ## Use it as a gate
 
+`scan` defaults to `--fail-on high`: a finding at or above high exits 1, so a
+plain `tfguard scan .` already works as a CI gate. Use `--fail-on none` for a
+report-only run. The threshold applies to the findings actually emitted, not
+to suppressed ones.
+
+A check we deliberately withhold is never silent. When a flow log reads its
+`vpc_id` from a variable, TFG023 can only prove `N - M` of `N` uncovered VPCs
+(one flow log covers at most one VPC). The provably bare ones are reported; the
+ambiguous remainder is recorded as a `note` in text, JSON (`notes`), SARIF
+(`runs[0].properties["tfguard.notes"]`) and the MCP tool alike.
+
 ```bash
-tfguard scan . --fail-on high          # exit 1 on anything at or above high
+tfguard scan .                         # exit 1 on high+ (default)
 tfguard scan . --min-severity high
 tfguard scan . --category identity
 tfguard scan . --rule TFG001 --rule TFG002

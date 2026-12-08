@@ -87,6 +87,7 @@ def tfguard_scan_tool(
                 "files_scanned": report.files_scanned,
                 "resources": report.resources,
                 "findings": [f.as_dict() for f in rows],
+                "notes": report.notes,
             },
             indent=2,
             ensure_ascii=False,

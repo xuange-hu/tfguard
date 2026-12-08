@@ -834,14 +834,35 @@ def _check_relationships(report: Report, files: list[LoadedFile]) -> None:
                                 flow=f"{'.'.join(path.split('.')[:3])} -> {block.address}",
                             )
 
-    # TFG023: a VPC nobody attached a flow log to. Suppressed for the whole
-    # workspace when an unbound flow log exists -- we cannot prove the VPC is
-    # uncovered, and a false positive on the flagship registry modules is worse
-    # than a missed finding. The demo keeps firing because its flow log is bound.
-    if not unbound_flow_logs:
-        for block, loaded in vpcs:
-            if f"aws_vpc.{block.name}" not in flow_log_targets:
-                _add(report, loaded, "TFG023", block.line)
+    # TFG023: a VPC nobody attached a flow log to.
+    #
+    # A flow log whose vpc_id comes from a variable (the child-module shape on
+    # every registry module) cannot be tied to an address here. it used to
+    # silence TFG023 for the WHOLE workspace -- one ambiguous block in a
+    # submodule hid a genuinely bare VPC in the root module. That is a
+    # cross-resource silence, and silence is the one output a scanner must not
+    # produce.
+    #
+    # The number gives us a proof that directory guessing cannot: one flow log
+    # covers at most one VPC. M unbound flow logs can account for at most M of
+    # the N VPCs with no bound log, so N - M of them are provably uncovered no
+    # matter where the child module sends its variable. Report those, and leave
+    # a note for the ambiguous remainder instead of pretending we checked it.
+    uncovered = [
+        (block, loaded)
+        for block, loaded in vpcs
+        if f"aws_vpc.{block.name}" not in flow_log_targets
+    ]
+    provable = max(0, len(uncovered) - unbound_flow_logs)
+    if unbound_flow_logs and uncovered:
+        report.notes.append(
+            f"TFG023: {unbound_flow_logs} flow log(s) read vpc_id from a variable or "
+            f"data source and can cover at most {unbound_flow_logs} of the "
+            f"{len(uncovered)} VPC(s) without a bound flow log; {provable} reported "
+            f"as provably uncovered, {len(uncovered) - provable} withheld as ambiguous."
+        )
+    for block, loaded in uncovered[:provable]:
+        _add(report, loaded, "TFG023", block.line)
 
     # TFG075: an output publishing a credential-shaped variable.
     for block, loaded in outputs:

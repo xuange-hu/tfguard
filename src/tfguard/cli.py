@@ -40,8 +40,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_scan.add_argument(
         "--fail-on",
         choices=(*SEVERITIES, "none"),
-        default=None,
-        help="exit 1 when a finding at or above this severity is present",
+        # A scanner that always exits 0 cannot be put in a CI gate by default;
+        # the operator would have to know to add --fail-on. Match the family
+        # (kubeguard/docklint/specvet) and fail on high unless told otherwise.
+        default="high",
+        help="exit 1 when a finding at or above this severity is present (default: high; use 'none' to report only)",
     )
     p_scan.add_argument("--min-severity", choices=SEVERITIES, default="info", dest="min_severity")
     p_scan.add_argument("--category", help="only report rules in this category")
@@ -153,6 +156,8 @@ def cmd_scan(args: argparse.Namespace) -> int:
             "findings": [
                 f.as_dict() for f in report.sorted() if args.show_suppressed or not f.suppressed
             ],
+            # Silence must be visible in every format, not just text.
+            "notes": report.notes,
             "errors": report.errors,
         }
         _emit(json.dumps(payload, indent=2, ensure_ascii=False), args.output)

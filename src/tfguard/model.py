@@ -82,6 +82,11 @@ class Report:
     files_failed: int = 0
     errors: list[str] = field(default_factory=list)
     resources: int = 0
+    # Judgements we deliberately did NOT turn into a finding. A silent skip is
+    # indistinguishable from "we checked and it was fine", which is the most
+    # dangerous output a scanner can produce. Every such skip leaves a note
+    # here so the reader can see what was withheld and why.
+    notes: list[str] = field(default_factory=list)
 
     def counts(self) -> dict[str, int]:
         out = {s: 0 for s in SEVERITIES}

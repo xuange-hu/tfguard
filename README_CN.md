@@ -1,6 +1,6 @@
 # tfguard · 中文说明
 
-[![tests](https://img.shields.io/badge/tests-267-brightgreen)](https://github.com/xuange-hu/tfguard/actions)
+[![tests](https://img.shields.io/badge/tests-272-brightgreen)](https://github.com/xuange-hu/tfguard/actions)
 [![python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![deps](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen)](https://github.com/xuange-hu/tfguard/blob/main/pyproject.toml)
@@ -42,11 +42,17 @@ pip install git+https://github.com/xuange-hu/tfguard
 tfguard parse main.tf
 tfguard demo
 
-# 3) 扫目录并卡 CI
-tfguard scan ./infra --fail-on high --format sarif --output tfguard.sarif
+# 3) 扫目录并卡 CI（默认 --fail-on high，命中 high 即退出 1）
+tfguard scan ./infra --format sarif --output tfguard.sarif
+# 只出报告不卡门禁：加 --fail-on none
 ```
 
 `tfguard demo` 已在干净目录实测：`rc=0`，输出 232 行报告。
+
+**静默可见**：flow log 的 `vpc_id` 来自变量时无法绑定地址，TFG023 只报「可证明裸露」
+的 VPC（N 个未覆盖 VPC 减去 M 个 unbound flow log，`N-M` 个必然无日志），其余以
+`note` 明示，不再整工作区静默。note 在文本、JSON（`notes`）、SARIF
+（`runs[0].properties["tfguard.notes"]`）与 MCP 工具中均可见。
 
 ## 差异化
 

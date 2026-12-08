@@ -98,6 +98,10 @@ def dumps(report: Report, version: str = "0.1.0", min_severity: str = "info") ->
             }
         ],
     }
+    # Withheld judgements belong on the run, not on a finding: they are checks
+    # we chose not to emit, and callers filtering results must still see them.
+    if report.notes:
+        doc["runs"][0]["properties"] = {"tfguard.notes": report.notes}
     return json.dumps(doc, indent=2, ensure_ascii=False)
 
 

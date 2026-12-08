@@ -71,6 +71,8 @@ def render_text(
         lines.append("tfguard: no findings")
         if report.files_scanned:
             lines.append(f"          {report.files_scanned} file(s) scanned, {report.resources} resource(s)")
+        for note in report.notes:
+            lines.append(f"note: {note}")
         return "\n".join(lines)
 
     counts = report.counts()
@@ -94,6 +96,8 @@ def render_text(
     lines.append(f"{len(findings)} finding(s) across {len(report.by_rule())} rule(s)")
     if suppressed:
         lines.append(f"{suppressed} suppressed by an inline # tfguard: ignore comment")
+    for note in report.notes:
+        lines.append(f"note: {note}")
     if report.errors:
         for e in report.errors:
             lines.append(f"parse error: {e}")
