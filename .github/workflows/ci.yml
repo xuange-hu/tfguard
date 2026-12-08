@@ -131,7 +131,9 @@ jobs:
 
       - name: SARIF output is valid
         run: |
-          tfguard scan demo-workspace --format sarif --output results.sarif
+          # Default gate is now --fail-on high; this step only checks the
+          # SARIF shape, so opt out of the gate explicitly.
+          tfguard scan demo-workspace --format sarif --fail-on none --output results.sarif
           # encoding is explicit: on the Windows runner open() defaults to
           # cp1252 and the SARIF carries non-ASCII rule text
           python -c "import json; d=json.load(open('results.sarif', encoding='utf-8')); assert d['version']=='2.1.0' and d['runs'][0]['results']; print('sarif ok')"
@@ -180,7 +182,7 @@ jobs:
       - name: Removing the backend surfaces the other rule
         run: |
           rm demo-workspace/state.tf
-          tfguard scan demo-workspace --format json > nobackend.json
+          tfguard scan demo-workspace --format json --fail-on none > nobackend.json
           python - <<'PY'
           import json
 

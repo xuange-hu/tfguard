@@ -6,13 +6,13 @@
 from scratch, credential tracing and cross-block relationships — with zero
 dependencies.**
 
-[![tests](https://img.shields.io/badge/tests-272%20passing-2ea44f)](https://github.com/xuange-hu/tfguard/actions)
+[![tests](https://img.shields.io/badge/tests-288%20passing-2ea44f)](https://github.com/xuange-hu/tfguard/actions)
 [![python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776ab)](https://pypi.org/project/tfguard/)
 [![dependencies](https://img.shields.io/badge/dependencies-0-2ea44f)](pyproject.toml)
 [![license](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 
 ```console
-$ tfguard demo --dir demo && tfguard scan demo
+$ tfguard demo --dir demo && tfguard scan demo --fail-on none
 ========================================================================================
 tfguard · 8 critical  16 high  23 medium  5 low  2 info · 11 file(s), 23 resource(s)
 ========================================================================================
@@ -207,7 +207,7 @@ tfguard scan .                         # exit 1 on high+ (default)
 tfguard scan . --min-severity high
 tfguard scan . --category identity
 tfguard scan . --rule TFG001 --rule TFG002
-tfguard scan . --format sarif --output results.sarif
+tfguard scan . --format sarif --output results.sarif --fail-on none  # report-only
 tfguard scan . --explain               # print why + fix under each finding
 tfguard explain TFG070
 tfguard rules --category relationship
