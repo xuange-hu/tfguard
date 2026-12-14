@@ -159,9 +159,13 @@ Two different rules, two different severities, two different fixes.
 
 ## Install
 
+> **Not on PyPI yet.** The commands below install the `v1` tag straight from
+> git; the name on PyPI is reserved but nothing is published there. `pip
+> install tfguard` would 404 today.
+
 ```bash
-pip install tfguard          # no dependencies
-pip install "tfguard[mcp]"   # + the MCP server
+pip install "tfguard @ git+https://github.com/xuange-hu/tfguard@v1"  # no dependencies
+pip install "tfguard[mcp] @ git+https://github.com/xuange-hu/tfguard@v1"  # + the MCP server
 ```
 
 > **PyPI status.** The `Publish` job is red for one known reason: PyPI Trusted
@@ -181,7 +185,7 @@ pip install "tfguard[mcp]"   # + the MCP server
 
 ```bash
 # 1. install
-pip install tfguard
+pip install "tfguard @ git+https://github.com/xuange-hu/tfguard@v1"
 
 # 2. see it work on a workspace that is wrong in 39 different ways
 tfguard demo --dir demo-workspace
@@ -258,7 +262,7 @@ a whole file, so a clean report still means something.
 ## Clade: six MCP tools
 
 ```bash
-pip install "tfguard[mcp]"
+pip install "tfguard[mcp] @ git+https://github.com/xuange-hu/tfguard@v1"
 tfguard-mcp
 ```
 
