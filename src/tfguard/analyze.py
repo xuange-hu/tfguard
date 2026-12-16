@@ -397,7 +397,9 @@ def _check_storage(report: Report, loaded: LoadedFile, block: Block) -> None:
             _add(report, loaded, "TFG015", (rot or block).line)
     elif t == "aws_lb":
         internal = block.attr("internal")
-        if internal is not None and _is_false(internal.value):
+        # internal 未写时 AWS 默认即对外（internal=false）。缺席 ≠ 内部，
+        # 否则最常见的不写 internal 的 ALB 全部漏报。
+        if internal is None or _is_false(internal.value):
             logs = block.body.block("access_logs")
             enabled = logs.attr("enabled") if logs is not None else None
             if enabled is None or _is_false(enabled.value):
@@ -709,7 +711,7 @@ def _internet_facing(block: Block) -> bool:
         return a is not None and _is_true(a.value)
     if t == "aws_lb":
         a = block.attr("internal")
-        return a is not None and _is_false(a.value)
+        return a is None or _is_false(a.value)
     if t == "aws_db_instance":
         a = block.attr("publicly_accessible")
         return a is not None and _is_true(a.value)
