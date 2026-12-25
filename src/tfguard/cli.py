@@ -80,7 +80,8 @@ def build_parser() -> argparse.ArgumentParser:
 def _report_for(path: str) -> Report:
     files = load_path(path, base=path)
     if not files:
-        raise SystemExit(f"tfguard: no .tf files under {path}")
+        print(f"tfguard: no .tf files under {path}", file=sys.stderr)
+        raise SystemExit(EXIT_USAGE)
     return _analyze.scan_documents(files)
 
 

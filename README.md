@@ -198,7 +198,8 @@ tfguard scan .
 ## Use it as a gate
 
 `scan` defaults to `--fail-on high`: a finding at or above high exits 1, so a
-plain `tfguard scan .` already works as a CI gate. Use `--fail-on none` for a
+plain `tfguard scan .` already works as a CI gate. A missing path or a path
+with no `.tf` files is an input error and exits `2` (never a clean scan). Use `--fail-on none` for a
 report-only run. The threshold applies to the findings actually emitted, not
 to suppressed ones.
 

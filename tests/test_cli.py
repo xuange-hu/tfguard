@@ -269,3 +269,10 @@ def test_emit_falls_back_to_the_buffer_when_the_console_is_narrow(monkeypatch):
     cli._emit("tfguard · ─── → 3 critical", None)
     assert narrow.buffer.getvalue(), "the report must reach the reader, not die"
     assert "critical" in narrow.buffer.getvalue().decode("utf-8", "replace")
+
+
+def test_scan_missing_path_exits_two(capsys, tmp_path):
+    with pytest.raises(SystemExit) as exc:
+        main(["scan", str(tmp_path / "missing")])
+    assert exc.value.code == 2
+    assert "no .tf files" in capsys.readouterr().err
