@@ -175,6 +175,14 @@ def test_splat_expression():
     assert isinstance(value, Splat)
 
 
+def test_legacy_attribute_splat():
+    # `a.*.id` is the legacy splat form, still valid HCL2, and carries no brackets.
+    doc = parse('locals {\n  ids = aws_instance.web.*.id\n}\n')
+    value = doc.body.block("locals").attr("ids").value
+    assert isinstance(value, Splat)
+    assert value.attr == "id"
+
+
 def test_line_numbers_are_one_based_and_exact():
     src = 'resource "r" "n" {\n  a = 1\n  b = 2\n}\n'
     doc = parse(src)

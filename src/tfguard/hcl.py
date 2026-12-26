@@ -866,7 +866,6 @@ class Parser:
                 nx = self.peek()
                 if nx.kind == "STAR":
                     self.next()
-                    self.expect("RBRACK")
                     nxt2 = self.peek()
                     if nxt2.kind == "DOT":
                         self.next()
