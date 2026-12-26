@@ -65,3 +65,13 @@ def test_suppression_is_scoped_to_its_own_file(scan):
     )
     unsuppressed = [f for f in got.findings if f.rule_id == "TFG010" and not f.suppressed]
     assert unsuppressed, "an ignore in one file must not silence another"
+
+
+def test_counts_exclude_suppressed_findings_by_default(scan):
+    report = scan(
+        '# tfguard: ignore TFG023\nresource "aws_vpc" "v" {}\n'
+        'resource "aws_ebs_volume" "e" {\n  encrypted = false\n}\n'
+    )
+    # TFG012 + TFG060 are emitted; the suppressed TFG023 must not be tallied.
+    assert report.counts()["medium"] == 2
+    assert report.counts(include_suppressed=True)["medium"] == 3

@@ -66,16 +66,19 @@ def render_text(
     include_suppressed: bool = False,
 ) -> str:
     findings = [f for f in report.sorted() if include_suppressed or not f.suppressed]
+    suppressed = sum(1 for f in report.findings if f.suppressed)
     lines: list[str] = []
     if not findings:
         lines.append("tfguard: no findings")
         if report.files_scanned:
             lines.append(f"          {report.files_scanned} file(s) scanned, {report.resources} resource(s)")
+        if suppressed:
+            lines.append(f"{suppressed} suppressed by an inline # tfguard: ignore comment")
         for note in report.notes:
             lines.append(f"note: {note}")
         return "\n".join(lines)
 
-    counts = report.counts()
+    counts = report.counts(include_suppressed=include_suppressed)
     summary = "  ".join(f"{n} {s}" for s, n in counts.items() if n)
     lines.append("=" * width)
     lines.append(f"tfguard · {summary} · {report.files_scanned} file(s), {report.resources} resource(s)")
@@ -93,7 +96,7 @@ def render_text(
     suppressed = sum(1 for f in report.findings if f.suppressed)
     lines.append("")
     lines.append("-" * width)
-    lines.append(f"{len(findings)} finding(s) across {len(report.by_rule())} rule(s)")
+    lines.append(f"{len(findings)} finding(s) across {len({f.rule_id for f in findings})} rule(s)")
     if suppressed:
         lines.append(f"{suppressed} suppressed by an inline # tfguard: ignore comment")
     for note in report.notes:

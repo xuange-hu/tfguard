@@ -39,6 +39,45 @@ def test_scan_json_shape(capsys, tmp_path):
     assert all(f["line"] >= 1 for f in data["findings"])
 
 
+def test_suppressed_findings_do_not_inflate_summary_or_json_counts(capsys, tmp_path):
+    path = os.path.join(str(tmp_path), "ws")
+    os.makedirs(path)
+    with open(os.path.join(path, "main.tf"), "w", encoding="utf-8") as fh:
+        fh.write(
+            '# tfguard: ignore TFG023\nresource "aws_vpc" "v" {}\n'
+            'resource "aws_ebs_volume" "e" {\n  encrypted = false\n}\n'
+        )
+    code, out = _run(capsys, ["scan", path, "--fail-on", "none"])
+    assert code == 0
+    assert "2 medium" in out
+    assert "2 finding(s) across 2 rule(s)" in out
+    assert "1 suppressed" in out
+
+    code, out = _run(capsys, ["scan", path, "--format", "json", "--fail-on", "none"])
+    data = json.loads(out)
+    assert data["counts"]["medium"] == len(data["findings"]) == 2
+
+    code, out = _run(capsys, ["scan", path, "--format", "json", "--fail-on", "none", "--show-suppressed"])
+    data = json.loads(out)
+    assert data["counts"]["medium"] == len(data["findings"]) == 3
+
+
+def test_show_suppressed_is_not_dropped_by_filters(capsys, tmp_path):
+    path = os.path.join(str(tmp_path), "ws")
+    os.makedirs(path)
+    with open(os.path.join(path, "main.tf"), "w", encoding="utf-8") as fh:
+        fh.write(
+            '# tfguard: ignore TFG023\nresource "aws_vpc" "v" {}\n'
+            'resource "aws_ebs_volume" "e" {\n  encrypted = false\n}\n'
+        )
+    code, out = _run(
+        capsys,
+        ["scan", path, "--format", "json", "--fail-on", "none", "--min-severity", "medium", "--show-suppressed"],
+    )
+    data = json.loads(out)
+    assert "TFG023" in {f["rule"] for f in data["findings"]}
+
+
 def test_fail_on_high_exits_one(capsys, tmp_path):
     path = os.path.join(str(tmp_path), "ws")
     os.makedirs(path)

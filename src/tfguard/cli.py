@@ -91,8 +91,6 @@ def _filtered(report: Report, min_severity: str, category: str | None, rules: li
     wanted = {r.upper() for r in rules} if rules else None
     keep = []
     for f in report.findings:
-        if f.suppressed:
-            continue
         if _rank(f.severity) > _rank(min_severity):
             continue
         if category and f.category != category:
@@ -153,7 +151,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
             "version": __version__,
             "files_scanned": report.files_scanned,
             "resources": report.resources,
-            "counts": report.counts(),
+            "counts": report.counts(include_suppressed=args.show_suppressed),
             "findings": [
                 f.as_dict() for f in report.sorted() if args.show_suppressed or not f.suppressed
             ],

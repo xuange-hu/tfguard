@@ -88,9 +88,17 @@ class Report:
     # here so the reader can see what was withheld and why.
     notes: list[str] = field(default_factory=list)
 
-    def counts(self) -> dict[str, int]:
+    def counts(self, include_suppressed: bool = False) -> dict[str, int]:
+        """Severity tally of the findings that are actually emitted.
+
+        Suppressed findings are kept on the report so they can be shown on
+        request, but counting them by default made the summary disagree with
+        the finding list (and with the "N suppressed" line) in every format.
+        """
         out = {s: 0 for s in SEVERITIES}
         for f in self.findings:
+            if f.suppressed and not include_suppressed:
+                continue
             out[f.severity] = out.get(f.severity, 0) + 1
         return out
 
