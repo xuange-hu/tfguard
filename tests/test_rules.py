@@ -161,6 +161,13 @@ def test_tfg021_internal_lb_is_clean(rules):
     assert "TFG021" not in rules('resource "aws_lb" "l" {\n  internal = true\n}\n')
 
 
+def test_tfg021_lb_without_internal_or_access_logs_does_not_crash(scan):
+    # Regression: `internal` absent (AWS default is internet-facing) and no
+    # access_logs block used to raise AttributeError on `(logs or internal).line`.
+    report = scan('resource "aws_lb" "web" {\n  name = "web"\n}\n')
+    assert "TFG021" in {f.rule_id for f in report.findings if not f.suppressed}
+
+
 def test_tfg022(rules):
     got = rules('resource "aws_cloudtrail" "c" {\n  enable_log_file_validation = false\n}\n')
     assert "TFG022" in got
@@ -303,6 +310,14 @@ def test_tfg034_from_a_json_string(rules):
 def test_tfg034_trust_policy_uses_the_trust_rule(rules):
     got = rules(
         'resource "aws_iam_role" "r" {\n  assume_role_policy = jsonencode({\n    Statement = [{ Effect = "Allow", Action = "sts:AssumeRole", Principal = "*" }]\n  })\n}\n'
+    )
+    assert "TFG032" in got
+
+
+def test_tfg032_trust_policy_principal_list_wildcard(rules):
+    # IAM accepts {"AWS": ["*"]} as "everyone"; only the scalar form used to match.
+    got = rules(
+        'resource "aws_iam_role" "r" {\n  assume_role_policy = jsonencode({\n    Statement = [{ Effect = "Allow", Action = "sts:AssumeRole", Principal = { AWS = ["*"] } }]\n  })\n}\n'
     )
     assert "TFG032" in got
 

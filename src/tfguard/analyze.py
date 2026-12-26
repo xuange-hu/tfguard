@@ -403,7 +403,7 @@ def _check_storage(report: Report, loaded: LoadedFile, block: Block) -> None:
             logs = block.body.block("access_logs")
             enabled = logs.attr("enabled") if logs is not None else None
             if enabled is None or _is_false(enabled.value):
-                _add(report, loaded, "TFG021", (logs or internal).line)
+                _add(report, loaded, "TFG021", (logs or internal or block).line)
     elif t == "aws_cloudtrail":
         v = block.attr("enable_log_file_validation")
         if v is None or _is_false(v.value):
@@ -488,6 +488,19 @@ def _policy_dict(expr) -> dict | None:
     return None
 
 
+def _principal_is_anyone(principal) -> bool:
+    """``"*"``, ``{"AWS": "*"}`` or ``{"AWS": ["*"]}`` - every shape IAM accepts."""
+    if principal == "*":
+        return True
+    if isinstance(principal, dict):
+        for value in principal.values():
+            if value == "*":
+                return True
+            if isinstance(value, list) and any(item == "*" for item in value):
+                return True
+    return False
+
+
 def _scan_inline_policy(report: Report, loaded: LoadedFile, attr: Attribute, trust: bool = False) -> None:
     """Read a policy carried as a JSON string, an HCL object, or jsonencode()."""
     data: dict | None = None
@@ -525,7 +538,7 @@ def _scan_inline_policy(report: Report, loaded: LoadedFile, attr: Attribute, tru
         if wild:
             _add(report, loaded, "TFG034", attr.line, note="policy carries " + " and ".join(wild) + " '*'")
         principal = st.get("Principal")
-        if principal == "*" or (isinstance(principal, dict) and "*" in principal.values()):
+        if _principal_is_anyone(principal):
             rule = "TFG032" if trust else "TFG034"
             _add(report, loaded, rule, attr.line, note="policy carries Principal '*'")
 
