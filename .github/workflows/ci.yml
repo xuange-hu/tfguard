@@ -229,7 +229,10 @@ jobs:
           badge=$(grep -oE 'tests-[0-9]+%20passing' README.md | head -1 | grep -oE '[0-9]+' || true)
           echo "collected=${collected:-NOTHING} badge=${badge:-NONE}"
           if [ -z "$collected" ]; then
-            echo "::warning::pytest collected nothing - the badge check did not run"
+            echo "::error::pytest collected nothing - the badge check did not run"
+            exit 1
           elif [ "$collected" != "$badge" ]; then
-            echo "::warning::README badge says $badge but pytest collects $collected"
+            echo "::error::README badge says $badge but pytest collects $collected"
+            exit 1
           fi
+          echo "badges ok ($collected)"
