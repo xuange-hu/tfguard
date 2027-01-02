@@ -13,6 +13,8 @@ dependencies.**
 [![dependencies](https://img.shields.io/badge/dependencies-0-2ea44f)](pyproject.toml)
 [![license](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 
+**30-second pitch (copy-paste)**
+A zero-dependency Terraform/OpenTofu auditor that runs anywhere Python runs. 40 deterministic rules, cross-resource reasoning, evidence-first, MCP server.
 ```console
 $ tfguard demo --dir demo && tfguard scan demo --fail-on none
 ========================================================================================
